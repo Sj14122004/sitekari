@@ -1,0 +1,12 @@
+# What Vercel must never receive.
+.env
+.env.*
+.data
+backups
+node_modules
+dist
+tests
+scripts
+.vercel
+Dockerfile
+.dockerignore

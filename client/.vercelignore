@@ -1,0 +1,9 @@
+# What Vercel must never receive.
+.env
+.env.*
+node_modules
+.next
+.vercel
+*.tsbuildinfo
+Dockerfile
+.dockerignore
