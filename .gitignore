@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+.vercel/
+.data/
+backups/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# the earlier agency version, kept on this computer only
+archive/

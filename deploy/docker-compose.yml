@@ -1,0 +1,86 @@
+# The whole shop on one server: load balancer, two copies of the website and of the API, worker, MongoDB and Redis.
+# Start and update it with ./deploy.sh.
+name: sitekari
+
+x-common: &common
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+x-api: &api
+  <<: *common
+  image: sitekari-api:${VERSION:-latest}
+  build: ../server
+  env_file: ../server/.env
+  environment: &api-env
+    NODE_ENV: production
+    PORT: "4000"
+    CLIENT_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+    COOKIE_SAMESITE: lax
+    TRUST_PROXY: "1"
+    MONGODB_URI: mongodb://sitekari:${MONGO_PASSWORD:?Set MONGO_PASSWORD in deploy/.env}@mongo:27017/sitekari?authSource=admin
+    REDIS_URL: redis://redis:6379
+    RUN_JOBS: "false"
+    BACKUP_DIR: ""
+  depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_healthy } }
+  stop_grace_period: 20s
+  healthcheck: &health
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 5s
+    timeout: 4s
+    retries: 5
+    start_period: 30s
+
+x-web: &web
+  <<: *common
+  image: sitekari-web:${VERSION:-latest}
+  build:
+    context: ../client
+    args: { NEXT_PUBLIC_API_URL: "https://${DOMAIN}", NEXT_PUBLIC_SITE_URL: "https://${DOMAIN}" }
+  healthcheck:
+    <<: *health
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+services:
+  balancer:
+    <<: *common
+    image: traefik:v3
+    command:
+      - --providers.file.filename=/etc/traefik/routes.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=secure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.secure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.email=${CERTIFICATE_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+    environment: { DOMAIN: "${DOMAIN}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./routes.yml:/etc/traefik/routes.yml:ro", "certificates:/certificates"]
+
+  # More visitors: add api3 here and in routes.yml and deploy.sh.
+  api1: *api
+  api2: *api
+  web1: *web
+  web2: *web
+
+  worker:
+    <<: *api
+    command: ["node", "--import", "./dist/tracing.js", "dist/worker.js"]
+    environment: { <<: *api-env, BACKUP_DIR: /app/backups }
+    healthcheck: { disable: true }
+    volumes: ["backups:/app/backups"]
+
+  mongo:
+    <<: *common
+    image: mongo:8
+    environment: { MONGO_INITDB_ROOT_USERNAME: sitekari, MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD}" }
+    volumes: ["database:/data/db"]
+    healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"], interval: 5s, timeout: 5s, retries: 12 }
+
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 12 }
+
+volumes: { database: {}, backups: {}, certificates: {} }

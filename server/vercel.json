@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build && mkdir -p public && echo 'User-agent: *' > public/robots.txt && echo 'Disallow: /' >> public/robots.txt",
+  "outputDirectory": "public",
+  "build": { "env": { "MONGOMS_DISABLE_POSTINSTALL": "1" } },
+  "functions": { "api/index.js": { "maxDuration": 30, "includeFiles": "dist/**" } },
+  "regions": ["bom1"],
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+}

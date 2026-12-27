@@ -1,0 +1,26 @@
+.loader { position: fixed; inset: 0; z-index: 200; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ab9ac4; color: #000; transition: opacity 0.45s;
+  /* if the scripts never start, the page still opens */
+  animation: give-up 0s 14s forwards; }
+.loader[data-leaving="true"] { opacity: 0; pointer-events: none; }
+/* the packet leaves towards the visitor */
+.loader[data-leaving="true"] .stage { transform: scale(1.35); }
+.stage { position: relative; display: grid; justify-items: center; perspective: 1100px; transition: transform 0.45s cubic-bezier(0.5, 0, 0.9, 0.5); }
+.packet { position: relative; width: 190px; height: 400px; transform-style: preserve-3d; animation: turn 3.2s linear infinite; }
+/* fills the packet, so nothing shows through when it is seen from the side */
+.core { position: absolute; left: 50%; top: 1%; width: 34px; height: 98%; margin-left: -17px; border-radius: 40% / 6%; background: linear-gradient(90deg, #7d5663, #a56f80 48%, #6f978d 52%, #55756d); transform: rotateY(90deg); }
+.side { position: absolute; left: 50%; top: 0; height: 100%; transform-style: preserve-3d; }
+.side i { position: absolute; left: 0; top: 0; height: 100%; backface-visibility: hidden; background: url("/loader-packets.webp") var(--x) 0 / 380px 100% no-repeat; }
+/* light: every strip darkens as it turns away from the front left, and shines for a moment when it faces it */
+.side i::before, .side i::after { content: ""; position: absolute; inset: 0; animation: 3.2s linear var(--late) infinite; -webkit-mask: url("/loader-packets.webp") var(--x) 0 / 380px 100% no-repeat; mask: url("/loader-packets.webp") var(--x) 0 / 380px 100% no-repeat; }
+.side i::before { background: #1c1022; animation-name: shade; }
+.side i::after { background: #fff; animation-name: shine; }
+.shadow { width: 230px; height: 34px; margin-top: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(28, 16, 40, 0.5), rgba(28, 16, 40, 0.18) 60%, transparent); animation: narrow 1.6s ease-in-out infinite alternate; }
+.text { position: relative; margin-top: 22px; font-weight: 600; font-size: 17px; }
+@keyframes turn { from { transform: rotateZ(5deg) rotateY(0deg); } to { transform: rotateZ(5deg) rotateY(360deg); } }
+@keyframes narrow { from { transform: scaleX(1); } 50% { transform: scaleX(0.62); } to { transform: scaleX(1); } }
+/* 0% is a strip that faces the visitor */
+@keyframes shade { 0% { opacity: 0.02; } 12% { opacity: 0.2; } 25%, 60% { opacity: 0.55; } 75% { opacity: 0.34; } 88% { opacity: 0.05; } 100% { opacity: 0.02; } }
+@keyframes shine { 0% { opacity: 0.02; } 84% { opacity: 0; } 91% { opacity: 0.42; } 97% { opacity: 0.06; } 100% { opacity: 0.02; } }
+@keyframes give-up { to { visibility: hidden; } }
+@media (max-width: 599px), (max-height: 640px) { .stage { zoom: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .packet, .shadow, .side i::before, .side i::after { animation-play-state: paused; } .stage { transition: none; } }

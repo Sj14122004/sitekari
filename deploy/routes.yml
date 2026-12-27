@@ -1,0 +1,25 @@
+# Which visitor goes where. Traefik shares them out and leaves out any copy that is not healthy.
+http:
+  routers:
+    api:
+      rule: 'Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/api`)'
+      entryPoints: [secure]
+      service: api
+      tls: { certResolver: letsencrypt }
+    web:
+      rule: 'Host(`{{ env "DOMAIN" }}`)'
+      entryPoints: [secure]
+      service: web
+      middlewares: [compress]
+      tls: { certResolver: letsencrypt }
+  middlewares:
+    compress: { compress: { encodings: [br, gzip] } }
+  services:
+    api:
+      loadBalancer:
+        servers: [{ url: "http://api1:4000" }, { url: "http://api2:4000" }]
+        healthCheck: { path: /api/ready, interval: 3s, timeout: 2s }
+    web:
+      loadBalancer:
+        servers: [{ url: "http://web1:3100" }, { url: "http://web2:3100" }]
+        healthCheck: { path: /login, interval: 5s, timeout: 4s }
