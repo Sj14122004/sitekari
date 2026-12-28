@@ -4,14 +4,20 @@ import { waitUntil } from "@vercel/functions";
 import { createApp } from "./app.js";
 import { connectDb } from "./config/db.js";
 import { log } from "./config/log.js";
+import { addSampleProducts } from "./seed/products.js";
 import { drainJobs } from "./services/queue.js";
 
 const app = createApp();
 let database: Promise<void> | undefined, drained = 0;
 
+async function start() {
+  await connectDb();
+  await addSampleProducts().catch((error) => log.error({ err: error }, "The sample products could not be added"));
+}
+
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {
-    await (database ??= connectDb());
+    await (database ??= start());
   } catch (error) {
     database = undefined; // the next visitor tries again
     log.error({ err: error }, "Could not connect to MongoDB");

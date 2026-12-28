@@ -17,3 +17,13 @@ export function findProduct(id: string): { name: string; price: number } | null 
   const [name, price] = PRICES[id];
   return { name, price };
 }
+
+const NOTES: Record<string, string> = {
+  bars: "Plant protein bar, 50 g", packs: "One bar of every flavour", protein: "Plant protein powder, 500 g",
+  bites: "Bite-size pieces, 120 g", butter: "Smooth nut butter, 250 g", shakers: "600 ml, with a flip lid",
+};
+/** Everything in the shop except the 3 packs, which people put together themselves. */
+export const sampleProducts = () => Object.entries(PRICES).map(([id, [name, price]]) => {
+  const type = id.split("-")[0];
+  return { id, type, name, note: NOTES[type], price };
+});

@@ -6,6 +6,7 @@ import { redis } from "./config/redis.js";
 import { reportSpeed } from "./middleware/observe.js";
 import { scheduleBackups } from "./ops/backup.js";
 import { paymentsReady } from "./services/payments.js";
+import { addSampleProducts } from "./seed/products.js";
 import { startJobs, stopJobs } from "./services/queue.js";
 
 try {
@@ -14,6 +15,7 @@ try {
   log.fatal({ err: error }, "Could not connect to MongoDB. Check MONGODB_URI in server/.env and that the database is running.");
   process.exit(1);
 }
+await addSampleProducts().catch((error) => log.error({ err: error }, "The sample products could not be added"));
 
 const server = createApp().listen(env.PORT, () => {
   log.info(`API ready at http://localhost:${env.PORT}`);
